@@ -45,7 +45,7 @@ uvicorn server.app:app --port 8450 --env-file server/.env
 
 ```bash
 git clone https://github.com/TailorFlow/portfolio_open portfolio && cd portfolio
-python -m venv .venv
+python3 -m venv .venv   # 맥은 python3 (가상환경 안에서는 python)
 source .venv/bin/activate
 pip install -r server/requirements.txt
 
