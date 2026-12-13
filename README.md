@@ -96,6 +96,7 @@ Windows·Mac·Linux 모두 이 한 줄이면 돼요. 셸로 `.env`를 직접 읽
 ## 테스트
 
 ```bash
+pip install pytest httpx2   # 테스트에만 필요
 python -m pytest server/
 ```
 
@@ -128,6 +129,6 @@ All data lives in **one SQLite file on your own server**. The author receives no
 
 **Optional settings:** all go in `server/.env` and are listed in `.env.example`. Never commit keys or tokens.
 
-**Tests:** `python -m pytest server/`
+**Tests:** `pip install pytest httpx2`, then `python -m pytest server/`
 
 **License:** MIT, provided "as is" without warranty.
