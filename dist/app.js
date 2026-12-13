@@ -201,6 +201,7 @@ function navigate(view) {
     cashflow: ['CASH FLOW', '현금흐름', '급여가 들어온 날부터 다음 급여 전날까지, 얼마를 벌고 쓰고 모았는지.'],
     ledger: ['MONTHLY LEDGER', '가계부', '한 달 단위로 돈이 어디로 나가는지 — 고정·생활·가끔·줄이기·부업으로 나눠 보고, 아낄 곳을 찾습니다.'],
     transactions: ['TRANSACTIONS', '거래', '분류를 누르면 고칠 수 있고, "앞으로 자동으로"를 켜면 같은 거래는 다음부터 알아서 분류됩니다.'],
+    tax: ['TAX & PAPERWORK', '세금', '은행 대출 서류, 자영업 연말 자료, 기부금 영수증을 칸에 맞춰 모으고 한국어·영어로 내려받습니다. 세금 조언이 아니고, IRD 에 아무것도 내지 않습니다.'],
     import: ['IMPORT', '가져오기', '은행에서 받은 CSV 와 급여명세서 PDF 를 올립니다. 같은 파일을 또 올려도 중복되지 않습니다.'],
   }[view];
   $$('.view').forEach(panel => panel.classList.toggle('active', panel.id === `view-${view}`));
@@ -214,6 +215,7 @@ function navigate(view) {
   if (view === 'plan') loadPlan().catch(fail);
   if (view === 'transactions') { loadTransactions().catch(fail); loadHelper().catch(fail); }
   if (view === 'import') loadBatches().catch(fail);
+  if (view === 'tax') loadTax().catch(fail);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1672,4 +1674,109 @@ if (JOINT_PAGE) {  // 파트너 계정: 조인트 가계부만
 }
 document.addEventListener('keydown', event => {
   if (event.key === 'Enter' && event.target.matches('[data-helper-category],[data-helper-pattern]')) saveHelper(event.target.closest('[data-helper]'));
+});
+
+
+/* ── 세금 탭: 대출 서류 · 자영업 연말 정리(IR3B) · 기부금 환급 ── */
+let taxSection = 'loan', taxData = null, taxFy = null;
+const TAX_NOTE = {
+  loan: '대출기관마다 다르지만, 보통 은행이 발행한 PDF 거래내역서(최근 연속 3개월, 계좌·카드마다)를 증빙으로 봐요. 이 요약은 그 옆에 같이 내는 정리표예요. 카드·마이너스통장은 한도 전체를, 후불결제(BNPL)는 빚으로 보는 곳이 많아요.',
+  yearend: 'IR3B 칸에 맞춘 정리예요. IRD 는 사업 기록을 영어로 두라고 하니 기록에는 영어판을 쓰고 한국어판은 읽기용으로 쓰세요. 공제 여부와 최종 금액은 회계사와 확인하세요. 영수증은 7년 보관.',
+  donation: '조건(영수증, IRD 승인 단체, $5 이상)을 맞추면 기부금의 최대 1/3 을 돌려받을 수 있어요. 앱은 승인 단체인지 확인하지 않아요. myIR 에 영수증을 올리거나 IR526 으로 청구하고, 세금 연도가 끝나고 4년 안에 해야 해요. 실제 금액은 IRD 가 정해요.',
+};
+const taxSave = body => call(`api/tax/${taxSection}${taxData?.fy ? `?fy=${taxData.fy}` : ''}`, body).then(loadTax);  // 재고·재택 등은 보고 있는 연도에 저장
+const opt = (value, label, on) => `<option value="${esc(value)}"${on ? ' selected' : ''}>${esc(label)}</option>`;
+const metric = (label, value, note = '') => `<article class="card metric"><div class="metric-top"><span>${label}</span></div><strong class="money">${value}</strong><small>${note}</small></article>`;
+const txTable = (rows, cols) => rows.length ? `<div class="table-wrap"><table><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="kind">없어요.</p>';
+
+async function loadTax() {
+  const section = taxSection, fy = taxFy, q = fy && section !== 'loan' ? `?fy=${fy}` : '';
+  const data = await call(`api/tax/${section}${q}`);
+  if (section !== taxSection || fy !== taxFy) return;  // 그사이 다른 칸·연도를 눌렀으면 늦게 온 답은 버림
+  taxData = data;
+  $$('[data-tax]').forEach(b => b.classList.toggle('on', b.dataset.tax === taxSection));
+  const dl = lang => `api/tax/${taxSection}/download?lang=${lang}${q ? `&fy=${taxData.fy}` : ''}`;
+  $('#taxDlKo').href = dl('ko'); $('#taxDlEn').href = dl('en');
+  $('#taxNote').textContent = TAX_NOTE[taxSection];
+  $('#taxBody').innerHTML = { loan: taxLoan, yearend: taxYearEnd, donation: taxDonation }[taxSection](taxData);
+}
+
+function taxLoan(d) {
+  const repay = d.repayments.reduce((s, r) => s + r.monthly, 0);
+  const lineOpts = cat => d.lineNames.map(l => opt(l.key, l.ko, d.map[cat] === l.key || (!d.map[cat] && l.key === 'other'))).join('');
+  return `<div class="metric-grid">${metric('월평균 수입', round0(d.incomeMonthly), `${d.from} ~ ${d.to}`)}${metric('월평균 생활비', round0(d.livingMonthly), '은행 양식 칸 합계')}${metric('월평균 빚 상환', round0(repay), '거래에 보인 것')}${metric('설명할 거래', d.flags.length, '도박·후불결제·수수료·현금·큰 입금')}</div>
+  <article class="card pad"><div class="section-head"><div><p class="eyebrow">LIVING EXPENSES</p><h2>생활비 (은행 양식 칸)</h2></div></div>
+    ${txTable(d.lines.filter(l => l.count), [['칸', l => `${esc(l.ko)} <small class="kind">${esc(l.en)}</small>`], ['앱 카테고리', l => esc(l.cats.join(', '))], ['3개월', l => money(l.total)], ['월평균', l => money(l.monthly)]])}
+    <details><summary class="kind">카테고리 → 칸 연결 바꾸기</summary>${txTable(d.categories, [['앱 카테고리', c => esc(c)], ['은행 양식 칸', c => `<select data-loan-map="${esc(c)}">${lineOpts(c)}</select>`]])}</details></article>
+  <article class="card pad"><div class="section-head"><div><p class="eyebrow">LIABILITIES</p><h2>빚 목록 — 한도·잔액은 직접</h2></div></div>
+    ${txTable(d.liabilities.map((x, i) => ({ ...x, i })), [['종류', x => esc(x.type)], ['기관', x => esc(x.provider)], ['한도', x => esc(x.limit)], ['잔액', x => esc(x.balance)], ['상환액', x => `${esc(x.repayment)} / ${esc(x.frequency)}`], ['', x => `<button class="text-btn danger" data-liab-del="${x.i}">지우기</button>`]])}
+    <form id="liabForm" class="form-grid tax-grid7">
+      <select name="type">${['Credit card', 'Overdraft', 'Buy now pay later', 'Personal loan', 'Car loan / hire purchase', 'Student loan', 'Mortgage', 'Family loan', 'Other'].map(t => opt(t, t)).join('')}</select>
+      <input name="provider" placeholder="기관" required><input name="limit" inputmode="decimal" placeholder="한도"><input name="balance" inputmode="decimal" placeholder="잔액">
+      <input name="repayment" inputmode="decimal" placeholder="상환액"><select name="frequency">${['weekly', 'fortnightly', 'monthly'].map(f => opt(f, f, f === 'monthly')).join('')}</select><button class="secondary-btn">＋ 추가</button></form></article>
+  <article class="card pad"><div class="section-head"><div><p class="eyebrow">FLAGS</p><h2>은행이 물어볼 수 있는 거래</h2></div><span class="kind">숨기지 말고 설명을 준비하세요</span></div>
+    ${txTable(d.flags, [['날짜', t => t.date], ['내용', t => esc(t.description)], ['종류', t => esc(t.flagKo)], ['금액', t => money(t.amount)]])}</article>`;
+}
+
+function taxYearEnd(d) {
+  const boxOpts = cat => d.boxNames.map(b => opt(b.box, b.box === 'none' ? '사업 아님' : `${b.box} ${b.ko}`, (d.map[cat] || '') === b.box)).join('');
+  const h = d.home;
+  const homeIn = (k, label) => `<label>${label}<input data-home="${k}" inputmode="decimal" value="${esc(h[k] ?? '')}"></label>`;
+  return `<div class="toolbar card"><div><strong>세금 연도 ${d.fy - 1}-04-01 ~ ${d.fy}-03-31</strong><span>"부업" 묶음 카테고리만 모아요. 기한: 직접 신고는 7월 7일 (세무 대리인이 있으면 더 늦어요).</span></div>
+    <div class="toolbar-actions"><button class="secondary-btn" data-fy="${d.fy - 1}">◀ ${d.fy - 1}</button><button class="secondary-btn" data-fy="${d.fy + 1}">${d.fy + 1} ▶</button></div></div>
+  ${d.notes.map(([, n]) => `<div class="card attention-card"><div><span class="attention-icon">!</span><p>${esc(n)}</p></div></div>`).join('')}
+  <div class="metric-grid">${metric('매출 (1칸)', round0(d.boxes.find(b => b.box === '1').amount))}${metric('비용 합계 (9~25칸)', round0(d.boxes.filter(b => +b.box >= 9 && +b.box <= 25).reduce((s, b) => s + b.amount, 0)))}${metric('순소득 (29칸 → IR3 24칸)', round0(d.net), d.costOfSales ? `매출원가 ${round0(d.costOfSales)} 반영` : '감가상각은 회계사와')}${metric('영수증 없는 비용', d.noReceipt.length, '$1,000 넘는 것 ' + d.assets.length + '건 (자산?)')}</div>
+  <article class="card pad"><div class="section-head"><div><p class="eyebrow">IR3B</p><h2>칸별 합계</h2></div><span class="kind">${d.gst ? 'GST 뺀 금액' : 'GST 포함 금액 (미등록)'}</span></div>
+    ${txTable(d.boxes.filter(b => b.amount), [['칸', b => b.box], ['이름', b => `${esc(b.ko)} <small class="kind">${esc(b.en)}</small>`], ['금액', b => money(b.amount)]])}
+    <details><summary class="kind">카테고리 → IR3B 칸 연결 바꾸기</summary>${txTable(d.categories, [['앱 카테고리', c => esc(c)], ['IR3B 칸', c => `<select data-ye-map="${esc(c)}">${opt('', '자동 (수입→1, 비용→25)', !d.map[c])}${boxOpts(c)}</select>`]])}</details></article>
+  <article class="card pad"><div class="section-head"><div><p class="eyebrow">SETTINGS</p><h2>직접 넣는 값</h2></div></div>
+    <div class="form-grid tax-grid3">
+      <label>GST 등록<select data-ye="gst">${opt('', '안 함', !d.gst)}${opt('1', '등록함', d.gst)}</select></label>
+      <label>GST 신고 주기<select data-ye="gst_period">${opt(2, '2개월', d.gstPeriod != 6)}${opt(6, '6개월', d.gstPeriod == 6)}</select></label>
+      <label>차량 사업 비율 % (로그북 · 없으면 최대 25)<input data-ye="vehicle_pct" inputmode="decimal" value="${d.vehiclePct || ''}"></label>
+      <label>기초 재고 (2칸)<input data-ye="opening_stock" inputmode="decimal" value="${esc(d.stock.opening_stock)}"></label>
+      <label>기말 재고 (4칸)<input data-ye="closing_stock" inputmode="decimal" value="${esc(d.stock.closing_stock)}"></label>
+      <label>자산 처분 손익 (28칸, 손실은 −)<input data-ye="asset_gain" inputmode="decimal" value="${esc(d.stock.asset_gain)}"></label>
+    </div>
+    <h3>재택 사무실</h3><div class="form-grid tax-grid4">
+      ${homeIn('total_m2', '집 전체 m²')}${homeIn('business_m2', '사업 공간 m²')}${homeIn('rates', '지방세 (1년)')}${homeIn('insurance', '집 보험 (1년)')}
+      ${homeIn('power', '전기·가스 (1년)')}${homeIn('mortgage_interest', '대출 이자 (원금 빼고)')}${homeIn('rent', '월세 (1년)')}
+      <label>계산 방법<select data-home="method">${opt('area', `면적 비율 → ${money(h.area)}`, h.method !== 'sqm')}${h.rate ? opt('sqm', `m² 단가 $${h.rate} → ${money(h.sqm)}`, h.method === 'sqm') : ''}</select></label></div>
+    <p class="kind">사업 공간 비율 ${h.share}% · m² 단가 방식을 고르면 다른 재택 비용·감가상각은 못 넣어요.</p></article>
+  ${d.gst ? `<article class="card pad"><div class="section-head"><div><p class="eyebrow">GST</p><h2>신고 기간별 (참고)</h2></div><span class="kind">GST = 포함 금액 × 3/23 · 주말 기한은 월요일로 · 공휴일은 직접 확인</span></div>${txTable(d.gstPeriods, [['기간 끝', p => p.end], ['기한', p => p.due], ['매출 (5칸)', p => money(p.box5)], ['매입 (11칸)', p => money(p.box11)], ['15칸', p => p.box15 < 0 ? `환급 예상 ${money(-p.box15)}` : `낼 GST ${money(p.box15)}`]])}</article>` : ''}
+  <article class="card pad"><div class="section-head"><div><p class="eyebrow">CHECK</p><h2>영수증 없는 비용</h2></div><span class="kind">거래 화면에서 영수증 사진을 붙일 수 있어요</span></div>
+    ${txTable(d.noReceipt, [['날짜', t => t.date], ['내용', t => esc(t.description)], ['카테고리', t => esc(t.category)], ['금액', t => money(t.amount)]])}</article>`;
+}
+
+function taxDonation(d) {
+  return `<div class="toolbar card"><div><strong>세금 연도 ${d.from} ~ ${d.to}</strong><span>카테고리: ${esc(d.cats.join(', '))} · 청구 기한 ${d.deadline}</span></div>
+    <div class="toolbar-actions"><button class="secondary-btn" data-fy="${d.fy - 1}">◀ ${d.fy - 1}</button><button class="secondary-btn" data-fy="${d.fy + 1}">${d.fy + 1} ▶</button></div></div>
+  <div class="metric-grid">${metric('대상 기부금', money(d.total), '$5 이상')}${metric('예상 환급 (최대 1/3)', money(d.credit), `영수증 있는 ${money(d.withReceipt)} 기준${d.capped ? ' · 과세 소득 상한' : ''}`)}${metric('영수증 없음', d.noReceipt, '영수증이 있어야 청구돼요')}${metric('기한', d.deadline, '4년')}</div>
+  <article class="card pad"><div class="section-head"><div><p class="eyebrow">DONATIONS</p><h2>기부 내역</h2></div><label class="kind">과세 소득 (상한 계산, 선택)<input id="donIncome" inputmode="decimal" value="${esc(d.taxableIncome)}"></label></div>
+    ${txTable(d.rows, [['날짜', t => t.date], ['단체', t => esc(t.description)], ['영수증', t => t.receipts ? '✓' : '<span class="danger">없음</span>'], ['대상', t => `<input type="checkbox" data-don-ok="${t.id}"${t.eligible ? ' checked' : ''}${Math.abs(t.amount) < 5 ? ' disabled' : ''}>`],
+      ['청구 상태', t => `<select data-don-status="${t.id}">${['not_claimed', 'submitted', 'refunded'].map((k, i) => opt(k, ['미청구', '제출함', '환급받음'][i], t.status === k)).join('')}</select>`], ['금액', t => money(-t.amount)]])}
+    <p class="kind">대가가 있는 기부(행사표·복권)와 급여에서 바로 낸 기부는 체크를 끄세요.</p></article>`;
+}
+
+$('#view-tax')?.addEventListener('click', async event => {
+  const tab = event.target.closest('[data-tax]'), fy = event.target.closest('[data-fy]'), del = event.target.closest('[data-liab-del]');
+  if (tab) { taxSection = tab.dataset.tax; taxFy = null; loadTax().catch(fail); }
+  if (fy) { taxFy = Number(fy.dataset.fy); loadTax().catch(fail); }
+  if (del) taxSave({ liabilities: taxData.liabilities.filter((_, i) => i !== Number(del.dataset.liabDel)) }).catch(fail);
+});
+$('#view-tax')?.addEventListener('submit', event => {
+  if (event.target.id !== 'liabForm') return;
+  event.preventDefault();
+  taxSave({ liabilities: [...taxData.liabilities, Object.fromEntries(new FormData(event.target))] }).then(() => showToast('빚 목록에 넣었어요.')).catch(fail);
+});
+$('#view-tax')?.addEventListener('change', event => {
+  const el = event.target, d = taxData, ds = el.dataset;
+  const save = body => taxSave(body).then(() => showToast('저장했어요.')).catch(fail);
+  if (ds.loanMap) save({ map: { [ds.loanMap]: el.value } });
+  if (ds.yeMap) save({ map: { [ds.yeMap]: el.value } });  // '' = 자동으로 되돌림
+  if (ds.ye) save({ [ds.ye]: el.value });
+  if (ds.home) save({ home: { [ds.home]: el.value } });
+  if (ds.donStatus) save({ status: { [ds.donStatus]: el.value } });
+  if (ds.donOk) save({ excluded: { [ds.donOk]: !el.checked } });
+  if (el.id === 'donIncome') save({ taxable_income: el.value });
 });

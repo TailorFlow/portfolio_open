@@ -107,6 +107,9 @@ CREATE TABLE IF NOT EXISTS receipts (       -- 11-20 영수증 사진 (파일은
   id INTEGER PRIMARY KEY, tx_id INTEGER NOT NULL, file TEXT NOT NULL, parsed TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS tax_settings (   -- 세금 탭: 칸 연결·직접 입력값 (section → JSON)
+  section TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '{}'
+);
 CREATE TABLE IF NOT EXISTS ledger_goals (   -- 11-20 다음 달 카테고리 목표 (내 가계부 · 조인트 따로)
   scope TEXT NOT NULL, month TEXT NOT NULL, category TEXT NOT NULL, amount REAL NOT NULL, PRIMARY KEY (scope, month, category)
 );

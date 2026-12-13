@@ -14,6 +14,7 @@
 - **급여명세서 PDF**: KiwiSaver 등 공제 항목을 읽어요. 일부 형식만 지원해요.
 - **조인트(커플) 가계부**: 파트너 계정은 조인트 가계부만 볼 수 있어요.
 - **영수증 사진 읽기**: Groq 무료 API 키가 있을 때만 돼요. 이 기능을 켜면 **영수증 사진이 Groq 서버로 보내져서** 읽혀요. 싫으면 키를 넣지 마세요.
+- **세금 탭**: 은행 대출 서류 정리(최근 3개월 생활비를 은행 양식 칸으로, 빚 목록, 은행이 물어볼 거래), 자영업 연말 정리("부업" 카테고리를 IRD IR3B 칸으로, GST 3/23, 재택 사무실·차량 비율, 영수증 없는 비용), 기부금 환급(조건을 맞추면 최대 1/3 예상액, 4년 기한)을 한국어·영어 zip 으로 내려받아요. 세금 조언이 아니고 IRD 에 아무것도 내지 않아요. IRD 는 사업 기록을 영어로 두라고 해서 기록에는 영어판을 쓰세요.
 - **자산·목표**: 자산 목록과 순자산, 목표 날짜 계산, 시나리오 계산기, 주간 저축 챌린지가 있어요.
 - **코인 시세 자동 반영**: CoinGecko 공개 시세를 써요.
 - **AI 질문 연결**: 선택 기능이고, 읽기 전용이에요. Claude 앱에서 내 가계부에 질문할 수 있어요. `ai/README.md`에 설명이 있어요.
@@ -114,7 +115,7 @@ All data lives in **one SQLite file on your own server**. The author receives no
 
 > ⚠️ This is a record-keeping and calculation tool, not financial or investment advice. It does not recommend any product.
 
-**Features:** a fortnightly (pay-cycle) budget with savings rate; ASB/ANZ CSV import or automatic Akahu sync (Personal App); payslip PDF parsing (some formats); a joint/couple budget where the partner login sees only the joint view; receipt photo reading (optional, free Groq key — photos are sent to Groq); assets, goals, a scenario calculator and a savings challenge; live crypto prices from CoinGecko; an optional read-only Claude MCP connector (`ai/README.md`).
+**Features:** a fortnightly (pay-cycle) budget with savings rate; ASB/ANZ CSV import or automatic Akahu sync (Personal App); payslip PDF parsing (some formats); a joint/couple budget where the partner login sees only the joint view; receipt photo reading (optional, free Groq key — photos are sent to Groq); a Tax tab (loan application pack from the last 3 months of spending in lender categories, sole trader year-end grouped into IRD IR3B boxes with GST 3/23 and home office/vehicle shares, donation tax credit estimates, up to one third) downloadable as English or Korean zip files — not tax advice, nothing is filed with Inland Revenue; assets, goals, a scenario calculator and a savings challenge; live crypto prices from CoinGecko; an optional read-only Claude MCP connector (`ai/README.md`).
 
 **Quick start (local):** Python 3.11+.
 

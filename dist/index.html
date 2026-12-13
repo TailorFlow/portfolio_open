@@ -21,6 +21,7 @@
         <button class="nav-item" data-view="cashflow"><span>%</span>현금흐름</button>
         <button class="nav-item" data-view="ledger"><span>▤</span>가계부</button>
         <button class="nav-item" data-view="plan"><span>◎</span>목표</button>
+        <button class="nav-item" data-view="tax"><span>§</span>세금</button>
         <button class="nav-item" data-view="transactions"><span>≡</span>거래</button>
         <button class="nav-item" data-view="import"><span>⇪</span>가져오기</button>
       </nav>
@@ -201,6 +202,15 @@
           <div class="table-wrap"><table class="budget-table"><thead><tr><th>카테고리</th><th>평소 (최근 평균)</th><th>이번 주기</th><th>한도 🔒</th><th>진행</th></tr></thead><tbody id="budgetRows"></tbody></table></div>
           <details class="budget-log"><summary class="kind">한도를 바꾼 기록</summary><div id="budgetLog"></div></details>
         </article>
+      </section>
+
+      <section class="view" id="view-tax" aria-labelledby="pageTitle">
+        <div class="toolbar card">
+          <div class="toolbar-actions"><button class="secondary-btn on" data-tax="loan">대출 서류 준비</button><button class="secondary-btn" data-tax="yearend">자영업 연말 정리</button><button class="secondary-btn" data-tax="donation">기부금 환급</button></div>
+          <div class="toolbar-actions"><a class="secondary-btn" id="taxDlKo" download>⇩ 한국어판</a><a class="primary-btn" id="taxDlEn" download>⇩ English</a></div>
+        </div>
+        <div id="taxBody"></div>
+        <p class="kind tax-note" id="taxNote"></p>
       </section>
 
       <section class="view" id="view-transactions" aria-labelledby="pageTitle">

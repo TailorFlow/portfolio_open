@@ -19,7 +19,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
@@ -28,7 +28,7 @@ import sqlite3
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from . import db as finance_db, finance, importers, akahu, receipts
+from . import db as finance_db, finance, importers, akahu, receipts, tax
 
 BASE_DIR = Path(__file__).resolve().parent
 DIST_DIR = BASE_DIR.parent / "dist"
@@ -647,6 +647,36 @@ async def post_transaction(con, tx_id: int, request: Request):
     if pattern and not joint_only:  # "앞으로 이 글자가 들어 있으면 자동으로" · 규칙은 모든 거래에 걸리니 파트너는 못 만듦
         changed = finance.add_rule(con, pattern, kind, category)  # 흔한 말('transfer' 등) 막는 검사 포함
     return {"ok": True, "changed": changed}
+
+
+@app.get("/api/tax/{section}")
+@api
+async def get_tax(con, section: str, fy: int | None = None):
+    """세금 탭: loan(최근 3개월) · yearend(IR3B) · donation(IR526). 정리·계산만, IRD 에 내지 않음."""
+    if section == "loan":
+        return tax.loan(con)
+    if section == "yearend":
+        return tax.year_end(con, fy)
+    if section == "donation":
+        return tax.donations(con, fy)
+    raise ValueError("알 수 없는 칸이에요.")
+
+
+@app.post("/api/tax/{section}")
+@api
+async def post_tax(con, section: str, request: Request, fy: int | None = None):
+    body = await read_json(request, limit=32_000)
+    if not isinstance(body, dict):
+        raise ValueError("입력 내용을 확인해 주세요.")
+    tax.save_settings(con, section, body, fy)
+    return {"ok": True}
+
+
+@app.get("/api/tax/{section}/download")
+@api
+async def download_tax(con, section: str, lang: str = "en", fy: int | None = None):
+    name, data = tax.build_zip(con, section, lang, fy)
+    return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 @app.get("/api/backup")

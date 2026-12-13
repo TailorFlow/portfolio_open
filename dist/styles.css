@@ -257,3 +257,5 @@ details.activity-panel>summary{cursor:pointer;list-style:none}details.activity-p
 .lg-plan-grid small{color:var(--muted);font-size:.78rem}.lg-plan-grid b{font-size:1.1rem}.lg-plan-grid em{font-style:normal;color:var(--muted);font-size:.8rem}
 .f34{flex:34}.f24{flex:24}
 .setup-card{border-left:4px solid var(--accent);margin-bottom:18px}.setup-steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}.setup-steps li{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:10px 0;border-top:1px solid var(--line)}.setup-steps li small{display:block;color:var(--muted);margin-top:3px}.setup-steps li.done strong{color:var(--muted)}.check-row{display:flex;gap:8px;align-items:center;font-size:.92rem}.check-row input{width:auto}
+.tax-grid3{grid-template-columns:repeat(3,1fr)}.tax-grid4{grid-template-columns:repeat(4,1fr)}.tax-grid7{grid-template-columns:repeat(7,1fr);margin-top:10px}#donIncome{width:140px}.tax-note{margin:14px 4px}#view-tax details{margin-top:12px}#view-tax h3{font-size:.95rem;margin:18px 0 8px}
+@media (max-width:900px){.tax-grid3,.tax-grid4,.tax-grid7{grid-template-columns:1fr 1fr}}
