@@ -1,0 +1,39 @@
+[Unit]
+Description=Private portfolio dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/portfolio
+EnvironmentFile=/home/ubuntu/portfolio/server/.env
+ExecStart=/home/ubuntu/portfolio/.venv/bin/uvicorn server.app:app --host 127.0.0.1 --port 8450 --workers 1 --no-server-header --no-proxy-headers
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+CapabilityBoundingSet=
+LockPersonality=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHome=read-only
+ReadWritePaths=/home/ubuntu/portfolio/server/data
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectProc=invisible
+ProtectSystem=strict
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
+

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>PORTFOLIO — 내 자산</title>
+  <meta name="description" content="읽기 쉽고 직접 수정하기 편한 개인 자산관리 시안">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><span>P</span><div><strong>PORTFOLIO</strong><small>PRIVATE WEALTH</small></div></div>
+      <nav aria-label="주요 메뉴">
+        <button class="nav-item active" data-view="overview"><span>⌂</span>개요</button>
+        <button class="nav-item" data-view="assets"><span>◇</span>자산</button>
+        <button class="nav-item" data-view="crypto"><span>₿</span>크립토</button>
+        <button class="nav-item" data-view="stocks"><span>▲</span>주식</button>
+        <button class="nav-item" data-view="updates"><span>↻</span>갱신 작업</button>
+        <button class="nav-item" data-view="cashflow"><span>%</span>현금흐름</button>
+        <button class="nav-item" data-view="ledger"><span>▤</span>가계부</button>
+        <button class="nav-item" data-view="plan"><span>◎</span>목표</button>
+        <button class="nav-item" data-view="transactions"><span>≡</span>거래</button>
+        <button class="nav-item" data-view="import"><span>⇪</span>가져오기</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="secure-card"><span class="status-dot"></span><div><strong>보호됨</strong><small>로그인 보호 · 개인 전용</small></div></div>
+        <p class="kind disclaimer">기록·계산 도구예요. 투자·금융 조언이 아니에요.</p>
+        <div class="profile"><span class="avatar">$</span><div><strong>개인 금고</strong><small id="whoAmI"></small></div></div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><p class="eyebrow" id="eyebrow">WEALTH OVERVIEW</p><h1 id="pageTitle">내 자산</h1><p class="subtitle" id="pageSubtitle">전체 자산의 현재 상태를 한눈에 확인합니다.</p></div>
+        <div class="top-actions">
+          <button class="icon-btn" id="fontDown" title="글자 작게">가−</button>
+          <button class="icon-btn" id="fontUp" title="글자 크게">가+</button>
+          <button class="icon-btn" id="hideBalances">잔액 숨기기</button>
+          <button class="icon-btn" id="themeToggle">다크 모드</button>
+          <button id="lockButton" type="button" aria-label="화면 잠금">⌁</button>
+          <button class="primary-btn" id="addAsset">＋ 자산 추가</button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-overview" aria-labelledby="pageTitle">
+        <article class="card pad setup-card" id="setupCard" hidden></article>
+        <article class="card buy-card" id="buyCard" hidden></article>
+        <div class="overview-grid">
+          <article class="card net-card">
+            <div class="card-top"><div><span class="label">총 순자산</span><small>NZD 환산 · 부채 차감</small></div><span class="fresh">오늘 갱신</span></div>
+            <div class="net-value money" id="netValue">—</div>
+            <div class="change" id="netChange">—</div>
+            <svg class="chart" viewBox="0 0 720 150" role="img" aria-label="최근 순자산 변화">
+              <defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".28"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+              <path class="chart-area" id="chartArea" d=""/>
+              <path class="chart-line" id="chartLine" d=""/>
+            </svg>
+            <div class="chart-meta"><span>6개월 전 (월말 기록)</span><span>현재</span></div>
+          </article>
+
+          <article class="card allocation-card">
+            <div class="card-top"><div><span class="label">자산 배분</span><small>부채 제외</small></div><button class="text-btn" data-go="assets">자산 보기</button></div>
+            <div class="allocation-body"><div class="donut" id="donut"><svg viewBox="0 0 42 42" aria-hidden="true"><circle class="donut-track" cx="21" cy="21" r="15.9"/><g id="donutSegments" transform="rotate(-90 21 21)"></g></svg><span><strong id="assetCount">—</strong><small>자산 항목</small></span></div><div class="legend" id="legend"></div></div>
+          </article>
+        </div>
+
+        <div class="metric-grid" id="metrics"></div>
+
+        <article class="card attention-card" id="attentionCard">
+          <div><span class="attention-icon">!</span><div><strong id="attentionTitle">확인 필요</strong><p id="attentionText">—</p></div></div>
+          <button class="secondary-btn" data-go="updates">지금 갱신</button>
+        </article>
+
+        <article class="card account-preview">
+          <div class="section-head"><div><p class="eyebrow">ACCOUNTS</p><h2>주요 계좌</h2></div><button class="text-btn" data-go="assets">전체 자산 보기 →</button></div>
+          <div class="account-list" id="accountPreview"></div>
+        </article>
+      </section>
+
+      <section class="view" id="view-assets" aria-labelledby="pageTitle">
+        <div class="toolbar card">
+          <div><strong>자산 원장</strong><span>금액을 눌러 바로 수정할 수 있습니다.</span></div>
+          <div class="toolbar-actions"><select id="assetStatus" aria-label="자산 상태"><option value="active">활성 자산</option><option value="archived">보관된 자산</option></select><button class="secondary-btn" id="toggleManage">관리 모드</button></div>
+        </div>
+        <div id="assetGroups"></div>
+        <details class="card activity-panel">
+          <summary class="section-head"><div><p class="eyebrow">ACTIVITY</p><h2>자산 수정 로그</h2></div><span class="source-badge" id="activityCount">0개 기록</span></summary>
+          <div class="activity-list" id="activityList"></div>
+          <div class="activity-empty" id="activityEmpty">아직 수정 기록이 없습니다.</div>
+        </details>
+      </section>
+
+      <section class="view" id="view-crypto" aria-labelledby="pageTitle">
+        <div class="connection-grid">
+          <article class="card connection"><div><span class="exchange-icon">C</span><div><strong>CoinGecko 공개 시세</strong><small>API 키 없이 USD 가격 자동 갱신</small></div></div><span class="connected"><i></i>사용 가능</span></article>
+          <article class="card connection"><div><span class="exchange-icon coin">Q</span><div><strong>보유 수량</strong><small>수량만 직접 수정 · 평가액 자동 계산</small></div></div><span class="source-badge">수기</span></article>
+        </div>
+        <article class="card crypto-card">
+          <div class="section-head"><div><p class="eyebrow">DIGITAL ASSETS</p><h2>크립토 보유자산</h2></div><div class="sync-meta"><span id="priceSummary">시세 확인 중</span><button class="secondary-btn" id="syncCrypto">↻ 시세 새로고침</button></div></div>
+          <div class="crypto-total"><span>총 평가액</span><strong class="money" id="cryptoTotal">—</strong><small>보유 수량 × CoinGecko 공개 USD 시세로 계산합니다.</small></div>
+          <div class="table-wrap"><table class="mtable"><thead><tr><th>자산</th><th>보관처</th><th>수량</th><th>평가액</th><th>상태</th></tr></thead><tbody id="cryptoRows"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="view" id="view-stocks" aria-labelledby="pageTitle">
+        <article class="card crypto-card">
+          <div class="section-head"><div><p class="eyebrow">STOCKS · ETF</p><h2>주식·ETF 보유</h2></div><span class="source-badge">투자 앱 보고 금액 직접 입력</span></div>
+          <div class="crypto-total"><span>전체 (주식 + 대기 현금)</span><strong class="money" id="stockTotal">—</strong><small id="stockSub"></small></div>
+          <div class="ip-bar" id="stockBar" aria-label="지금 비율"></div>
+          <div id="stockCurve"></div>
+          <div class="table-wrap"><table class="mtable"><thead><tr><th>종목</th><th>넣은 돈</th><th>내가 정한 계획</th><th>평가 금액</th><th>라이브 추정 · 손익</th><th>남은 매수</th></tr></thead><tbody id="stockRows"></tbody></table></div>
+          <p class="kind">매달 넣을 때 투자 앱을 보고 <b>넣은 돈</b>(지금까지 넣은 합계)과 <b>평가 금액</b>을 눌러 고쳐 주세요. <b>남은 매수</b> = 처음 계획 금액 − 넣은 돈(아직 안 산 돈)이에요. 라이브 추정은 펀드에 공개 시세가 없을 때, 설정(PORTFOLIO_STOCK_PROXY)에 적어 둔 같은 지수의 ETF 움직임과 환율로 계산한 값이에요. 실제 평가 금액과 조금 다를 수 있어요. 종목과 비율은 직접 정한 것을 기록하는 칸이고, 이 앱은 어떤 종목도 추천하지 않아요. <span id="stockSource"></span></p>
+        </article>
+      </section>
+
+      <section class="view" id="view-updates" aria-labelledby="pageTitle">
+        <article class="card pad" id="uploadTasks" hidden><div class="section-head"><div><p class="eyebrow">UPLOAD</p><h2>올릴 자료</h2></div><button class="primary-btn" data-go="import">가져오기로 가기</button></div><div id="uploadList"></div></article>
+        <article class="card update-intro"><div><span class="attention-icon">↻</span><div><strong>수기 자산을 한 번에 갱신하세요</strong><p>새 평가액을 저장하면 날짜와 과거 기록이 자동으로 남습니다.</p></div></div><span class="task-count" id="taskCount">0건</span></article>
+        <div class="update-list" id="updateList"></div>
+        <div class="empty-state card" id="updatesEmpty" hidden><span>✓</span><h2>모두 최신 상태입니다</h2><p>다음 갱신일이 되면 이곳에 표시됩니다.</p></div>
+      </section>
+
+      <section class="view" id="view-cashflow" aria-labelledby="pageTitle">
+        <div class="toolbar card">
+          <div><strong>저축률 = (수입 − 지출) ÷ 수입</strong><span>내 계좌끼리 옮긴 돈·카드 대금·투자 계좌로 보낸 돈은 지출이 아닙니다. 줄을 누르면 자세히 보입니다.</span></div>
+          <div class="toolbar-actions"><button class="secondary-btn on" data-flow="cycle">급여 주기</button><button class="secondary-btn" data-flow="month">월별</button></div>
+        </div>
+        <div class="metric-grid" id="flowSummary"></div>
+        <article class="card pad"><div class="table-wrap"><table class="flow-table"><thead><tr><th>기간</th><th>수입</th><th>지출</th><th>저축</th><th>저축률</th><th>KiwiSaver 포함</th></tr></thead><tbody id="flowRows"></tbody></table></div></article>
+      </section>
+
+      <section class="view" id="view-ledger" aria-labelledby="pageTitle">
+        <div class="toolbar card">
+          <div class="seg-tabs" id="ledgerScope"><button class="active" data-scope="me">내 가계부</button><button data-scope="joint">🤝 조인트 가계부</button></div>
+          <div class="month-nav"><button class="secondary-btn" id="ledgerPrev">‹</button><strong id="ledgerMonth"></strong><button class="secondary-btn" id="ledgerNext">›</button></div>
+          <span class="kind" id="ledgerMissing"></span>
+        </div>
+        <article class="card pad" id="rcpBox"><div class="section-head"><div><p class="eyebrow">RECEIPTS</p><h2>📷 영수증 보관함</h2></div><label class="primary-btn lg-rcp-add">＋ 영수증 올리기<input type="file" id="rcpFiles" accept="image/*" multiple hidden></label></div>
+          <p class="kind">찍어서 올려만 두세요. 품목을 읽어 두었다가 은행 거래가 들어오면 짝을 찾아 드려요. 사진은 3개월 뒤 자동으로 지워지고, 품목과 금액은 계속 남아요.</p>
+          <p id="rcpUp" class="lg-rcp-msg" role="status" hidden></p><div id="rcpList"></div></article>
+        <article class="card pad lg-hero"><div class="section-head"><div><p class="eyebrow">AT A GLANCE</p><h2 id="lgHeroTitle"></h2></div><div class="seg-tabs" id="lgHeroMode"><button data-mode="month" class="active">달 기준</button><button data-mode="cycle">급여 주기</button></div></div>
+          <div class="lg-cycles" id="lgCycles" hidden></div><p class="kind lg-hero-sub" id="lgHeroSub"></p>
+          <div class="lg-hero-grid" id="lgHero"></div>
+          <div class="lg-stack" id="lgStack" role="img" aria-label="종류별 지출 비율"></div><div class="lg-legend" id="lgLegend"></div>
+          <div id="lgWho"></div></article>
+        <article class="card pad lg-plan" id="lgPlan" hidden></article>
+        <article class="card pad"><div class="section-head"><div><p class="eyebrow">REVIEW</p><h2>🔍 이번 달 돌아보기</h2></div><button class="primary-btn" id="lgReviewNext">안 본 거래 하나씩 보기</button></div>
+          <p class="kind">영수증 보듯이 거래마다 😊 잘 씀 / 😣 아까움을 고르고, 장보기처럼 여러 개 산 건 품목을 적어서 나눠요. 아까운 돈만큼 줄인 금액을 다음 달 목표로 잡아요.</p>
+          <div id="lgReview"></div></article>
+        <article class="card pad viz"><div class="section-head"><div><p class="eyebrow">WHAT</p><h2>🧾 무엇에 썼나</h2></div><button class="secondary-btn" id="lgCatManage">🏷 카테고리 관리</button></div>
+          <div class="lg-pie"><svg id="lgPie" viewBox="0 0 200 200" role="img" aria-label="카테고리별 지출 비율"></svg><div class="lg-pie-legend" id="lgPieLegend"></div></div>
+          <p class="kind">막대 = 이번 달 · ┆ 점선 = 평소 한 달(3달 평균) · 줄을 누르면 어디서 썼는지 · 날짜를 누르면 분류·메모를 고칠 수 있어요</p>
+          <div id="lgCats"></div><p class="kind" id="lgBiz"></p></article>
+        <div class="ledger-grid">
+          <article class="card pad"><div class="section-head"><div><p class="eyebrow">WHERE</p><h2>📍 어디서 썼나</h2></div><span class="kind">가게·받는 곳별 · 상위 12곳</span></div><div class="lg-where" id="lgWhere"></div></article>
+          <article class="card pad"><div class="section-head"><div><p class="eyebrow">WHEN</p><h2>📅 날짜별</h2></div><span class="kind">진할수록 많이 · 날짜를 누르면 그날 내역</span></div>
+            <div class="lg-cal" id="lgCal"></div><div class="lg-day" id="lgDay"></div></article>
+        </div>
+        <details class="card pad lg-more viz"><summary class="section-head"><div><p class="eyebrow">MORE</p><h2>자세히 보기 — 아낄 곳 · 6달 흐름 · 매달 나가는 돈</h2></div></summary>
+          <h3>💡 아낄 곳</h3><ul class="tips" id="ledgerTips"></ul>
+          <h3 id="historyTitle">6달 흐름 — 번 돈 vs 쓴 돈</h3><p class="kind">막대 = 쓴 돈 (종류별 쌓기) · 점·선 = 번 돈 · 막대에 마우스를 올리면 자세히</p>
+          <svg id="ledgerHistory" class="history-chart" viewBox="0 0 640 270" role="img" aria-label="최근 6달 수입과 종류별 지출"></svg>
+          <div class="legend" id="historyLegend"></div>
+          <h3>매달 나가는 돈</h3><p class="kind">은행 기록에서 반복 결제를 자동으로 찾았어요 · ● 나감 ○ 예정</p>
+          <svg id="ledgerCalendar" class="calendar-strip" viewBox="0 0 640 90" role="img" aria-label="결제일 달력"></svg>
+          <div id="ledgerBills"></div></details>
+        <details class="card pad lg-feed" id="lgFeedBox"><summary class="section-head"><div><p class="eyebrow">BANK FEED</p><h2>🏦 은행에서 들어온 거래 (Akahu)</h2></div><span class="kind" id="lgFeedMeta">눌러서 펼치기</span></summary>
+          <div class="lg-feed-tools"><p class="kind">은행 API 로 들어온 그대로예요 (최근 3주). 줄을 누르면 분류·메모를 바꿀 수 있어요. ❓ 미분류는 직접 골라 주세요. Akahu 는 은행 자료를 하루 한 번 새로 받아와요.</p><button class="secondary-btn" id="lgFeedSync">지금 가져오기</button></div>
+          <div id="lgFeed"></div></details>
+        <div id="vizTip" class="viz-tip" hidden></div>
+      </section>
+
+      <section class="view" id="view-plan" aria-labelledby="pageTitle">
+        <div class="metric-grid" id="planSummary"></div>
+        <article class="card pad challenge" id="challengeCard"></article>
+        <article class="card pad">
+          <div class="section-head"><div><p class="eyebrow">GOALS</p><h2>목표</h2></div><button class="primary-btn" id="addGoal">＋ 목표 추가</button></div>
+          <div id="goalList"></div>
+        </article>
+        <article class="card pad">
+          <div class="section-head"><div><p class="eyebrow">WHAT IF</p><h2>시나리오</h2></div><span class="kind">숫자를 바꾸면 바로 다시 계산됩니다 · 수익률은 가정일 뿐 보장이 아닙니다</span></div>
+          <div class="scenario-grid">
+            <div class="scenario"><strong>매달 넣으면</strong>
+              <label>매달<input id="sMonthly" inputmode="decimal" value="500"></label>
+              <label>기간 (년)<input id="sYears" inputmode="decimal" value="5"></label>
+              <label>가정 연 수익률 %<input id="sRate" inputmode="decimal" value="0"></label>
+              <p id="sFv" class="result"></p></div>
+            <div class="scenario"><strong>크립토가 떨어지면</strong>
+              <label>하락 %<input id="sDrop" inputmode="decimal" value="30"></label>
+              <p id="sCrypto" class="result"></p></div>
+            <div class="scenario"><strong>지출을 줄이면</strong>
+              <label>한 달에 줄일 금액<input id="sCut" inputmode="decimal" value="300"></label>
+              <p id="sSave" class="result"></p></div>
+          </div>
+        </article>
+        <article class="card pad">
+          <div class="section-head"><div><p class="eyebrow">BUDGET</p><h2>예산 (급여 주기 2주 기준)</h2><span class="kind" id="budgetPeriod"></span></div>
+            <div class="toolbar-actions"><button class="secondary-btn" id="budgetCancel" hidden>취소</button><button class="secondary-btn" id="budgetEdit">✎ 예산 수정</button></div></div>
+          <div class="table-wrap"><table class="budget-table"><thead><tr><th>카테고리</th><th>평소 (최근 평균)</th><th>이번 주기</th><th>한도 🔒</th><th>진행</th></tr></thead><tbody id="budgetRows"></tbody></table></div>
+          <details class="budget-log"><summary class="kind">한도를 바꾼 기록</summary><div id="budgetLog"></div></details>
+        </article>
+      </section>
+
+      <section class="view" id="view-transactions" aria-labelledby="pageTitle">
+        <details class="card pad helper" id="helperCard" open>
+          <summary><strong>미분류 정리 도우미</strong> <span class="kind" id="helperSummary"></span></summary>
+          <p class="kind">같은 가게·사람끼리 묶어서 금액 큰 순서로 보여 줍니다. 종류와 카테고리를 고르고 저장하면, 지금 묶음 전체와 앞으로 들어올 같은 거래가 자동으로 분류됩니다. "규칙 글자"가 설명에 들어 있으면 같은 거래로 봅니다.</p>
+          <div id="helperList"></div>
+          <datalist id="helperCategories"></datalist>
+        </details>
+        <div class="toolbar card filters">
+          <input type="date" id="txFrom" aria-label="시작일"><input type="date" id="txTo" aria-label="종료일">
+          <select id="txAsset" aria-label="계좌"><option value="">모든 계좌</option></select>
+          <select id="txKind" aria-label="종류"><option value="">모든 종류</option><option value="income">수입</option><option value="expense">지출</option><option value="transfer">내 계좌 이동</option><option value="saving">투자로 이동</option><option value="debt">빚 갚기</option></select>
+          <select id="txCategory" aria-label="카테고리"><option value="">모든 카테고리</option></select>
+          <input type="search" id="txSearch" placeholder="설명 검색">
+          <button class="secondary-btn" id="txUnclassified">미분류만</button>
+          <button class="secondary-btn" id="txUnpaired">짝 없는 이체</button>
+        </div>
+        <article class="card pad"><div class="section-head"><h2 id="txTitle">거래</h2><span class="source-badge" id="txCount"></span></div>
+          <div class="table-wrap"><table class="tx-table"><thead><tr><th>날짜</th><th>계좌</th><th>설명</th><th>분류</th><th>금액</th></tr></thead><tbody id="txRows"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="view" id="view-import" aria-labelledby="pageTitle">
+        <article class="card pad drop" id="dropZone">
+          <strong>은행 CSV · 급여명세서 PDF 를 여기에 끌어다 놓으세요</strong>
+          <span>ASB 계좌·카드: FastNet Classic → Search and export transactions · ANZ: 계좌 → Export · 여러 파일 한 번에 가능</span>
+          <label class="primary-btn file-btn">파일 고르기<input type="file" id="fileInput" multiple accept=".csv,.pdf"></label>
+        </article>
+        <div id="previewList"></div>
+        <div class="import-actions" id="importActions" hidden><button class="secondary-btn" id="importCancel">비우기</button><button class="primary-btn" id="importCommit">저장</button></div>
+        <article class="card pad"><div class="section-head"><div><h2>최근 가져오기</h2><span class="kind">저장할 때마다 백업 파일(portfolio-날짜.db)이 다운로드 폴더에 자동으로 받아집니다.</span></div><button class="secondary-btn" id="backupNow">지금 백업 받기</button></div><div id="batchList"></div></article>
+      </section>
+
+      <footer><span>PORTFOLIO · 개인 자산 원장</span><span>실제 금융 주문 기능 없음</span></footer>
+    </main>
+  </div>
+
+  <dialog id="assetDialog">
+    <form id="assetForm">
+      <div class="dialog-head"><div><p class="eyebrow">ASSET DETAILS</p><h2 id="assetDialogTitle">자산 추가</h2></div><button type="button" class="close-btn" data-close="assetDialog" aria-label="닫기">×</button></div>
+      <input type="hidden" id="editId">
+      <div class="form-grid">
+        <label>자산군<select id="assetGroup"><option value="cash">현금·예금</option><option value="income">안정수익</option><option value="growth">장기성장</option><option value="crypto">크립토</option><option value="debt">부채</option></select></label>
+        <label>통화<select id="assetCurrency"><option>NZD</option><option>USD</option><option>AUD</option></select></label>
+        <label>보관처<input id="assetInstitution" required placeholder="예: ANZ"></label>
+        <label>항목 이름<input id="assetName" required placeholder="예: 저축 통장"></label>
+        <label>현재 평가액<input id="assetValue" required inputmode="decimal" placeholder="0.00"></label>
+        <label>갱신 주기<select id="assetCadence"><option value="0">알림 없음</option><option value="7">매주</option><option value="30">매월</option><option value="90">분기</option></select></label>
+      </div>
+      <label>메모<textarea id="assetNote" rows="3" placeholder="선택 사항"></textarea></label>
+      <label class="check-row"><input type="checkbox" id="assetShared"> 같이 쓰는 계좌 (조인트) — 내 가계부에서 빼고 조인트 가계부에 보여요</label>
+      <div class="dialog-actions"><button type="button" class="secondary-btn" data-close="assetDialog">취소</button><button class="primary-btn" type="submit">저장</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="drawer" id="detailDialog">
+    <div class="drawer-content"><div class="dialog-head"><div><p class="eyebrow">ASSET HISTORY</p><h2 id="detailTitle">자산 상세</h2></div><button type="button" class="close-btn" data-close="detailDialog" aria-label="닫기">×</button></div><div id="detailBody"></div></div>
+  </dialog>
+
+  <dialog id="goalDialog">
+    <form id="goalForm">
+      <div class="dialog-head"><div><p class="eyebrow">GOAL</p><h2 id="goalDialogTitle">목표 추가</h2></div><button type="button" class="close-btn" data-close="goalDialog" aria-label="닫기">×</button></div>
+      <input type="hidden" id="goalId">
+      <div class="form-grid">
+        <label>목표 이름<input id="goalName" required placeholder="예: 비상자금, 여행, 집 보증금"></label>
+        <label>종류<select id="goalType"><option value="amount">금액 목표</option><option value="emergency">비상자금 (생활비 몇 달치)</option></select></label>
+        <label id="goalTargetWrap">목표 금액 (NZD)<input id="goalTarget" inputmode="decimal" placeholder="예: 20000"></label>
+        <label id="goalMonthsWrap" hidden>몇 달치<input id="goalMonths" inputmode="numeric" value="6"></label>
+        <label>매달 더 넣을 돈<input id="goalMonthly" inputmode="decimal" value="0"></label>
+        <label>가정 연 수익률 %<input id="goalRate" inputmode="decimal" value="0"></label>
+      </div>
+      <p class="kind">이 목표에 세는 자산 (지금 금액 = 고른 자산의 합)</p>
+      <div class="goal-assets" id="goalAssets"></div>
+      <div class="dialog-actions"><button type="button" class="secondary-btn danger" id="goalDelete" hidden>삭제</button><button type="button" class="secondary-btn" data-close="goalDialog">취소</button><button class="primary-btn" type="submit">저장</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="reminderDialog">
+    <form method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">TO DO</p><h2>올릴 자료가 있어요</h2></div><button class="close-btn" value="later" aria-label="닫기">×</button></div>
+      <p class="kind">급여가 2주마다라서, 2주마다 아래 자료를 받아 "가져오기"에 한꺼번에 올리면 저축률이 맞게 나옵니다.</p>
+      <div id="reminderList"></div>
+      <div class="dialog-actions"><button class="secondary-btn" value="later">오늘은 그만 보기</button><button class="primary-btn" value="go">가져오기로 가기</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="lgTxDialog">
+    <form id="lgTxForm">
+      <div class="dialog-head"><div><p class="eyebrow">EDIT</p><h2>분류 · 메모</h2></div><button type="button" class="close-btn" data-close="lgTxDialog" aria-label="닫기">×</button></div>
+      <p class="lg-tx-desc" id="lgTxDesc"></p>
+      <div class="form-grid">
+        <label>카테고리<select id="lgTxCat"></select></label>
+        <label id="lgTxGrpWrap" hidden>새 카테고리 종류<select id="lgTxGrp"></select></label>
+        <label class="full" id="lgTxNewWrap" hidden>새 카테고리 이름<input id="lgTxNew" maxlength="30" placeholder="예: 커피, 선물, 아기용품"></label>
+        <label class="full">메모<input id="lgTxNote" maxlength="200" placeholder="예: 친구 생일 선물 · 다음엔 안 사도 됨"></label>
+        <div class="full lg-verdict"><span>이 소비는?</span><label><input type="radio" name="lgVerdict" value="good"> 😊 잘 씀</label><label><input type="radio" name="lgVerdict" value="ok"> 😐 그냥</label><label><input type="radio" name="lgVerdict" value="bad"> 😣 아까움</label></div>
+        <div class="full lg-receipts"><div class="lg-items-head"><b>📷 영수증 사진</b><small>찍어 두면 이 거래와 같이 보관돼요 · 품목은 보면서 아래에 적어요</small></div>
+          <div id="lgRcpList"></div><p id="lgRcpMsg" class="lg-rcp-msg" role="status" hidden></p><label class="secondary-btn lg-rcp-add">＋ 사진 찍기 · 올리기<input type="file" id="lgRcpFile" accept="image/*" hidden></label></div>
+        <div class="full lg-items"><div class="lg-items-head"><b>🧾 영수증 품목</b><small id="lgItemsSum"></small></div><div id="lgItems"></div><button type="button" class="secondary-btn" id="lgItemAdd">＋ 품목 추가</button></div>
+      </div>
+      <label class="lg-check" id="lgTxRememberWrap"><input type="checkbox" id="lgTxRemember"> 앞으로 <b id="lgTxShop"></b> 거래는 자동으로 이 카테고리로</label>
+      <div class="dialog-actions"><button type="button" class="secondary-btn" data-close="lgTxDialog">취소</button><button class="primary-btn" type="submit">저장</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="lgCalcDialog">
+    <div class="drawer-content">
+      <div class="dialog-head"><div><p class="eyebrow">HOW IT'S CALCULATED</p><h2 id="lgCalcTitle"></h2></div><button type="button" class="close-btn" data-close="lgCalcDialog" aria-label="닫기">×</button></div>
+      <div id="lgCalcBody"></div>
+    </div>
+  </dialog>
+
+  <dialog id="lgGoalDialog">
+    <form id="lgGoalForm">
+      <div class="dialog-head"><div><p class="eyebrow">NEXT MONTH</p><h2 id="lgGoalTitle">📌 다음 달 목표</h2></div><button type="button" class="close-btn" data-close="lgGoalDialog" aria-label="닫기">×</button></div>
+      <p class="kind">이번 달 쓴 돈에서 😣 아까운 돈을 뺀 금액을 먼저 넣어 뒀어요. 고쳐도 되고, 비우면 목표 없음이에요. 다음 달 '무엇에 썼나' 막대에 빨간 목표선으로 보여요.</p>
+      <div id="lgGoalList"></div>
+      <div class="dialog-actions"><button type="button" class="secondary-btn" data-close="lgGoalDialog">취소</button><button class="primary-btn" type="submit">목표 저장</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="lgCatDialog">
+    <div class="drawer-content">
+      <div class="dialog-head"><div><p class="eyebrow">CATEGORIES</p><h2>🏷 카테고리 관리</h2></div><button type="button" class="close-btn" data-close="lgCatDialog" aria-label="닫기">×</button></div>
+      <p class="kind">종류를 바꾸면 가계부 묶음(고정·생활·가끔·줄이기)이 바뀌어요. 지우면 그 카테고리 거래와 규칙은 '미분류'로 옮겨져요.</p>
+      <form id="lgCatAdd" class="lg-cat-add"><input id="lgCatName" maxlength="30" required placeholder="새 카테고리 이름"><select id="lgCatGrp"></select><button class="primary-btn" type="submit">추가</button></form>
+      <div id="lgCatList"></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
