@@ -13,6 +13,8 @@ def _con(tmp_path):
     rows = [("2025-05-10", 2300.0, "CLIENT PAYMENT", "income", "부업"),
             ("2025-06-01", -115.0, "SOFTWARE CO", "expense", "AI 부업"),
             ("2025-06-02", 15.0, "SOFTWARE CO REFUND", "expense", "AI 부업"),
+            ("2025-06-03", -500.0, "MARKET STALL FEE", "expense", "부업"),
+            ("2025-06-04", 400.0, "AI CLIENT", "income", "AI 부업"),
             ("2025-07-01", -60.0, "RED CROSS", "expense", "헌금·기부"),
             ("2025-07-02", -3.0, "STREET APPEAL", "expense", "헌금·기부"),
             ("2025-12-20", -40.0, "TAB NZ", "expense", "도박"),
@@ -33,12 +35,12 @@ def test_year_end_boxes_gst_and_refund(tmp_path):
     con = _con(tmp_path)
     d = tax.year_end(con, 2026)
     box = {b["box"]: b["amount"] for b in d["boxes"]}
-    assert box["1"] == 2300 and box["25"] == 100  # 환불 15 는 비용을 줄임 · 급여·장보기는 사업 아님
-    assert d["net"] == 2200
+    assert box["1"] == 2700 and box["25"] == 600  # 방향으로 나눔 · 환불 15 는 비용을 줄임 · 급여·장보기는 사업 아님
+    assert d["net"] == 2100
     tax.save_settings(con, "yearend", {"gst": "1"})
     d = tax.year_end(con, 2026)
     box = {b["box"]: b["amount"] for b in d["boxes"]}
-    assert box["1"] == 2000 and round(box["25"], 2) == 86.96  # 3/23 뺀 금액
+    assert round(box["1"], 2) == 2347.83 and round(box["25"], 2) == 521.74  # 3/23 뺀 금액
     p = next(p for p in d["gstPeriods"] if p["end"] == "2025-05-31")
     assert p["box15"] == 300 and p["due"] == "2025-06-30"  # 6/28 토요일 → 월요일
     assert [p["due"] for p in d["gstPeriods"] if p["end"].endswith(("11-30", "03-31"))] == ["2026-01-15", "2026-05-07"]
@@ -46,9 +48,15 @@ def test_year_end_boxes_gst_and_refund(tmp_path):
 
 def test_loan_flags_and_donations(tmp_path):
     con = _con(tmp_path)
+    # 조인트 계좌 지출은 빼고, 내가 조인트로 보낸 '생활비 분담' 만 셈
+    finance.save_asset(con, {"id": "joint", "group": "cash", "institution": "ANZ", "name": "Joint", "number": "01-0001-0000002-00"}, "2026-01-01")
+    con.execute("UPDATE assets SET shared = 1 WHERE id = 'joint'")
+    con.execute("INSERT INTO transactions (asset_id, date, amount, description, kind, category, batch_id, fingerprint) VALUES ('joint', '2025-12-10', -999, 'JOINT SHOP', 'expense', '장보기', 1, 'j1')")
+    con.execute("INSERT INTO transactions (asset_id, date, amount, description, kind, category, batch_id, fingerprint) VALUES ('biz', '2025-12-11', -300, 'TO JOINT', 'expense', '생활비 분담', 1, 'j2')")
     loan = tax.loan(con, date(2026, 2, 1))
     assert [f["flag"] for f in loan["flags"]] == ["Gambling"]
     assert next(l for l in loan["lines"] if l["key"] == "groceries")["total"] == 200
+    assert next(l for l in loan["lines"] if l["key"] == "household")["total"] == 300
     assert tax.donations(con, 2026)["credit"] == 0  # 영수증 없으면 0
     tx = con.execute("SELECT id FROM transactions WHERE description = 'RED CROSS'").fetchone()[0]
     con.execute("INSERT INTO receipts (tx_id, file) VALUES (?, 'r.jpg')", (tx,))
@@ -74,7 +82,7 @@ def test_codex_review_cases(tmp_path):
     con = _con(tmp_path)
     # 재고 반영: 매출원가 = 기초 + 매입 − 기말
     tax.save_settings(con, "yearend", {"opening_stock": "10000", "closing_stock": "2000"}, 2026)
-    assert tax.year_end(con, 2026)["net"] == 2200 - 8000
+    assert tax.year_end(con, 2026)["net"] == 2100 - 8000
     # 재택 m² 단가는 연도별 (2025 = 55.60)
     assert tax.year_end(con, 2025)["net"] == 0  # 재고는 그 연도에만
     home = {"total_m2": "100", "business_m2": "10", "method": "sqm"}
@@ -89,9 +97,11 @@ def test_codex_review_cases(tmp_path):
     with pytest.raises(ValueError):
         tax.save_settings(con, "yearend", {"home": {"rates": "1"}})  # 연도 없이 연도별 값은 안 받음
     # 차량 GST 는 사업 비율만큼
-    tax.save_settings(con, "yearend", {"gst": "1", "vehicle_pct": "25", "map": {"AI 부업": "19"}}, 2026)
-    car = [l for l in tax.year_end(con, 2026)["lines"] if l["description"] == "SOFTWARE CO"][0]
-    assert car["gst"] == 3.75 and car["claim"] == 25.0  # 115 × 25% = 28.75 → GST 3.75
+    tax.save_settings(con, "yearend", {"gst": "1", "vehicle_pct": "25"}, 2026)
+    tax.save_settings(con, "yearend", {"map": {"AI 부업": ""}})
+    tax.save_settings(con, "yearend", {"map": {"부업": "19"}})
+    car = [l for l in tax.year_end(con, 2026)["lines"] if l["description"] == "MARKET STALL FEE"][0]
+    assert car["gst"] == 16.30 and car["claim"] == 108.70  # 500 × 25% = 125 → GST 16.30
     # 잘못된 입력은 저장 안 됨
     for bad in ({"vehicle_pct": "abc"}, {"vehicle_pct": 200}, {"junk": 1}):
         with pytest.raises(ValueError):
@@ -112,6 +122,8 @@ def test_codex_review_cases(tmp_path):
 def test_gst_refund_and_weekend_due(tmp_path):
     con = _con(tmp_path)
     tax.save_settings(con, "yearend", {"gst": "1"})
+    periods = {p["end"]: p for p in tax.year_end(con, 2026)["gstPeriods"]}
+    con.execute("INSERT INTO transactions (asset_id, date, amount, description, kind, category, batch_id, fingerprint) VALUES ('biz', '2025-07-15', -230, 'TOOLS', 'expense', '부업', 1, 'tools')")
     periods = {p["end"]: p for p in tax.year_end(con, 2026)["gstPeriods"]}
     assert periods["2025-07-31"]["box15"] < 0  # 매입만 있는 기간 = 환급
     assert tax.gst_periods([], 2027, 2)[0]["due"] == "2026-06-29"  # 2026-06-28 일요일 → 월요일

@@ -177,6 +177,7 @@ LOAN_LINES = [
     ("childcare", "Childcare and education", "자녀·교육"),
     ("hobbies", "Sports, hobbies and subscriptions", "운동·취미·구독"),
     ("rent", "Rent or board", "월세·하숙비"),
+    ("household", "Share of joint household costs", "공동 생활비 분담"),
     ("child_support", "Child support", "양육비"),
     ("other", "Other regular expenses", "의료·기타"),
     ("excluded", "Excluded (not living expense)", "제외"),
@@ -185,7 +186,8 @@ LOAN_KEYS = {k for k, *_ in LOAN_LINES}
 LIAB_FIELDS = ("type", "provider", "limit", "balance", "repayment", "frequency")
 LOAN_DEFAULT = {"장보기": "groceries", "외식": "dining", "술·담배": "alcohol", "통신": "utilities", "교통·주유": "transport",
                 "차량 정비": "transport", "보험": "insurance", "쇼핑": "clothing", "교육": "childcare", "구독": "hobbies",
-                "여가": "hobbies", "건강·운동": "hobbies", "주거": "rent", "부업": "excluded", "AI 부업": "excluded"}
+                "여가": "hobbies", "건강·운동": "hobbies", "주거": "rent", "생활비 분담": "household",
+                "부업": "excluded", "AI 부업": "excluded"}
 FLAGS = [  # (종류 영어, 한국어, 맞으면 경고) — 숨기지 말고 은행에 설명할 준비
     ("Gambling", "도박", lambda t: t["category"] == "도박" or re.search(r"\b(tab|lotto|lotteries|casino|skycity|betting)\b", t["description"], re.I)),
     ("Buy now pay later", "후불결제", lambda t: re.search(r"afterpay|laybuy|zip ?pay|zipmoney|humm|genoapay|klarna", t["description"], re.I)),
@@ -210,7 +212,7 @@ def loan(con, end: date | None = None) -> dict:
     start, stop = loan_period(end)
     s = get_settings(con, "loan")
     mapping = {**LOAN_DEFAULT, **s.get("map", {})}
-    rows = [dict(r) for r in _rows(con, start, stop)]
+    rows = [dict(r) for r in _rows(con, start, stop) if not r["shared"]]  # 내 계좌만 · 조인트 계좌는 '공동 생활비 분담' 으로 들어간 만큼만 셈 (두 번 세지 않게)
     lines = {k: {"key": k, "en": en, "ko": ko, "total": 0.0, "count": 0, "cats": set()} for k, en, ko in LOAN_LINES}
     for t in rows:
         if t["kind"] == "expense":
@@ -307,7 +309,7 @@ def year_end(con, fy: int | None = None) -> dict:
     boxes = {b: 0.0 for b, *_ in IR3B}
     lines, warn = [], []
     for t in rows:
-        box = mapping.get(t["category"]) or ("1" if finance.INCOME_GROUPS.get(t["category"]) == "side" else "25")
+        box = mapping.get(t["category"]) or ("1" if t["kind"] == "income" else "25")  # 들어온 돈 = 매출, 나간 돈 = 기타 비용 (카테고리 이름이 아니라 방향으로)
         signed = t["amount"] if box in INCOME_BOXES else -t["amount"]  # 비용 칸에 들어온 환불은 비용을 줄임
         pct = vehicle_pct if box == "19" else 100.0
         no_gst = box in ("9", "17", "23", "none") or finance.INCOME_GROUPS.get(t["category"]) == "invest"  # ACC·이자·급여·투자 수익엔 GST 없음
